@@ -56,10 +56,18 @@ public enum TransferSyntaxType {
     JPEG_LOSSLESS(true, true, true, 16, 0),
     JPEG_LS(true, true, true, 16, 0),
     JPEG_2000(true, true, true, 16, 0),
+    JPEG_XL(true, true, true, 24, 0),
     RLE(true, false, true, 16, 1),
     JPIP(false, false, true, 16, 0),
     MPEG(true, false, false, 8, 0),
     DEFLATED(false, false, true, 16, 0),
+    /**
+     * Waveform compression with ITU-T T.261 (DICOM Supplement 253): Waveform Data (5400,1010) is
+     * encapsulated as OB of undefined length with a Basic Offset Table Item followed by the Items
+     * of the encoded Waveform Data Stream of the multiplex group; Pixel Data is not allowed with
+     * these transfer syntaxes. Signed samples only, 8 / 16 / 32 bits allocated, up to 24 bits stored.
+     */
+    T261(false, false, true, 24, 0, true),
     UNKNOWN(false, false, true, 16, 0);
 
     private final boolean pixeldataEncapsulated;
@@ -67,18 +75,35 @@ public enum TransferSyntaxType {
     private final boolean encodeSigned;
     private final int maxBitsStored;
     private final int planarConfiguration;
+    private final boolean waveformDataEncapsulated;
 
     TransferSyntaxType(boolean pixeldataEncapsulated, boolean frameSpanMultipleFragments, boolean encodeSigned,
             int maxBitsStored, int planarConfiguration) {
+        this(pixeldataEncapsulated, frameSpanMultipleFragments, encodeSigned, maxBitsStored, planarConfiguration,
+                false);
+    }
+
+    TransferSyntaxType(boolean pixeldataEncapsulated, boolean frameSpanMultipleFragments, boolean encodeSigned,
+            int maxBitsStored, int planarConfiguration, boolean waveformDataEncapsulated) {
         this.pixeldataEncapsulated = pixeldataEncapsulated;
         this.frameSpanMultipleFragments = frameSpanMultipleFragments;
         this.encodeSigned = encodeSigned;
         this.maxBitsStored = maxBitsStored;
         this.planarConfiguration = planarConfiguration;
+        this.waveformDataEncapsulated = waveformDataEncapsulated;
     }
 
     public boolean isPixeldataEncapsulated() {
         return pixeldataEncapsulated;
+    }
+
+    /**
+     * @return {@code true} if Waveform Data (5400,1010) is encapsulated (Items with a Basic Offset
+     *         Table) instead of being the native sample array, as with the T.261 transfer syntaxes
+     *         of DICOM Supplement 253.
+     */
+    public boolean isWaveformDataEncapsulated() {
+        return waveformDataEncapsulated;
     }
 
     public boolean canEncodeSigned() {
@@ -101,7 +126,7 @@ public enum TransferSyntaxType {
         if (maxBitsStored == 12) {
             int bitsStored = attrs.getInt(Tag.BitsStored, 8);
             if (bitsStored > 8 && bitsStored < 12) {
-                attrs.setInt(Tag.BitsStored, VR.US, bitsStored = 12);
+                attrs.setInt(Tag.BitsStored, VR.US, 12);
                 attrs.setInt(Tag.HighBit, VR.US, 11);
                 return true;
             }
@@ -139,6 +164,10 @@ public enum TransferSyntaxType {
             case UID.HTJ2KLosslessRPCL:
             case UID.HTJ2K:
                 return JPEG_2000;
+            case UID.JPEGXLLossless:
+            case UID.JPEGXLJPEGRecompression:
+            case UID.JPEGXL:
+              return JPEG_XL;
             case UID.JPIPReferenced:
             case UID.JPIPReferencedDeflate:
             case UID.JPIPHTJ2KReferenced:
@@ -163,8 +192,12 @@ public enum TransferSyntaxType {
                 return MPEG;
             case UID.RLELossless:
                 return RLE;
+            case UID.T261Lossless:
+            case UID.T261Lossy:
+                return T261;
+            default:
+              return UNKNOWN;
         }
-        return UNKNOWN;
     }
 
     public static boolean isLossyCompression(String uid) {
@@ -177,6 +210,8 @@ public enum TransferSyntaxType {
             case UID.JPEG2000:
             case UID.JPEG2000MC:
             case UID.HTJ2K:
+            case UID.JPEGXLJPEGRecompression:
+            case UID.JPEGXL:
             case UID.MPEG2MPML:
             case UID.MPEG2MPMLF:
             case UID.MPEG2MPHL:
@@ -193,9 +228,11 @@ public enum TransferSyntaxType {
             case UID.MPEG4HP42STEREOF:
             case UID.HEVCMP51:
             case UID.HEVCM10P51:
+            case UID.T261Lossy:
                 return true;
+            default:
+                return false;
         }
-        return false;
     }
 
     public static boolean isYBRCompression(String uid) {
@@ -209,8 +246,12 @@ public enum TransferSyntaxType {
             case UID.HTJ2KLossless:
             case UID.HTJ2KLosslessRPCL:
             case UID.HTJ2K:
+            case UID.JPEGXLLossless: // RGB is also possible
+            case UID.JPEGXLJPEGRecompression:
+            case UID.JPEGXL: // RGB is also possible
                 return true;
+            default:
+                return false;
         }
-        return false;
     }
 }

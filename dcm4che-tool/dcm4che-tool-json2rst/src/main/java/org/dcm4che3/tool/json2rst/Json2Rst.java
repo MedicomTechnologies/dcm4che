@@ -201,8 +201,8 @@ public class Json2Rst {
             out.print(ref.substring(0, ref.length()-12));
             out.print("` ");
             if (items != null) out.print("(s)");
+            refs.add(ref);
             if (totRefs.add(ref)) {
-                refs.add(ref);
                 inFiles.add(new File(indir, ref));
             }
         } else {
@@ -225,7 +225,9 @@ public class Json2Rst {
                 formatURL(property.getString("description"))
                         .replace("\"","\"\"")
                         .replaceAll("<br>", "\n\n\t")
-                        .replaceAll("\\(hover on options to see their descriptions\\)", "")));
+                        .replaceAll("\\(hover on options to see their descriptions\\)", "")
+                        .replaceAll("&lt;", "<")
+                        .replaceAll("&gt;", ">")));
         JsonArray anEnum = typeObj.getJsonArray("enum");
         if (anEnum != null) {
             out.println();

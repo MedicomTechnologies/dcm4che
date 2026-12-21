@@ -85,6 +85,28 @@ public class MediaTypes {
             new MediaType("application", "dicom+json");
 
     /**
+     * "application/fhir+xml"
+     */
+    public final static String APPLICATION_FHIR_XML = "application/fhir+xml";
+
+    /**
+     * "application/fhir+xml"
+     */
+    public final static MediaType APPLICATION_FHIR_XML_TYPE =
+            new MediaType("application", "fhir+xml");
+
+    /**
+     * "application/fhir+json"
+     */
+    public final static String APPLICATION_FHIR_JSON = "application/fhir+json";
+
+    /**
+     * "application/fhir+json"
+     */
+    public final static MediaType APPLICATION_FHIR_JSON_TYPE =
+            new MediaType("application", "fhir+json");
+
+    /**
      * "image/*"
      */
     public final static String IMAGE_WILDCARD = "image/*";
@@ -238,6 +260,18 @@ public class MediaTypes {
      */
     public final static MediaType VIDEO_MP4_TYPE =
             new MediaType("video", "mp4");
+
+    /**
+     * "application/mp4": bulk data media type of the T.261 waveform transfer syntaxes
+     * (DICOM Supplement 253).
+     */
+    public final static String APPLICATION_MP4 = "application/mp4";
+
+    /**
+     * "application/mp4"
+     */
+    public final static MediaType APPLICATION_MP4_TYPE =
+            new MediaType("application", "mp4");
 
     /**
      * "video/quicktime"
@@ -466,6 +500,10 @@ public class MediaTypes {
             case UID.MPEG4HP41BD:
                 type = VIDEO_MP4_TYPE;
                 break;
+            case UID.T261Lossless:
+            case UID.T261Lossy:
+                type = APPLICATION_MP4_TYPE;
+                break;
             default:
                 throw new IllegalArgumentException("ts: " + ts);
         }
@@ -502,6 +540,12 @@ public class MediaTypes {
                     case "mp4":
                     case "quicktime":
                         return UID.MPEG4HP41;
+                }
+                break;
+            case "application":
+                switch (subtype) {
+                    case "mp4":
+                        return UID.T261Lossless;
                 }
         }
         return UID.ExplicitVRLittleEndian;
